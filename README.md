@@ -26,31 +26,38 @@ Debido a que el equipo anfitrión cuenta con 8 GB de memoria RAM, se ha ajustado
 
 ### Esquema de la arquitectura de 4 capas  
 
-Usuario / Navegador
-                                │
-                      http://localhost:8080
-                                ▼
-  CAPA 1 (Pública)     balanceadorFranciscoJavier (192.168.50.10)
-                                │
-                    ┌───────────┴───────────┐
-                    ▼                       ▼
-  CAPA 2 (Web)  serverweb1              serverweb2
-              (192.168.50.21)         (192.168.50.22)
-                    │                       │
-                    └───────────┬───────────┘
-                        (NFS + PHP-FPM :9000)
-                                ▼
-  CAPA 2 (App)         serverNFSFranciscoJavier (192.168.50.25)
-                                │
-                         (MySQL TCP :3306)
-                                ▼
-  CAPA 3 (Proxy)       proxyBBDDFranciscoJavier (192.168.50.30)
-                                │
-                ┌───────────────┼───────────────┐
-                ▼               ▼               ▼
-  CAPA 4 (Datos) serverdatos    serverdatos2    serverdatos3
-             (192.168.50.41) (192.168.50.42) (192.168.50.43)
-                       Clúster MariaDB Galera
+                       [ Usuario / Navegador ]
+                                  │
+                        http://localhost:8080
+                                  ▼
+  CAPA 1 (Pública)    ┌────────────────────────┐
+                      │ balanceadorFrancisco   │  192.168.50.10 (Nginx LB)
+                      └───────────┬────────────┘
+                                  │ (Red interna: red_ha)
+                    ┌─────────────┴─────────────┐
+                    ▼                           ▼
+  CAPA 2 (Web)  ┌───────────┐               ┌───────────┐
+                │serverweb1 │ 192.168.50.21 │serverweb2 │ 192.168.50.22
+                └─────┬─────┘               └─────┬─────┘
+                      │ (NFS + FastCGI TCP :9000) │
+                      └─────────────┬─────────────┘
+                                    ▼
+  CAPA 2 (App)            ┌───────────────────┐
+                          │ serverNFS         │  192.168.50.25 (NFS + PHP-FPM)
+                          └─────────┬─────────┘
+                                    │ (MySQL TCP :3306)
+                                    ▼
+  CAPA 3 (Proxy)          ┌───────────────────┐
+                          │ proxyBBDD         │  192.168.50.30 (HAProxy)
+                          └─────────┬─────────┘
+                                    │ (Balanceo Round-Robin)
+                  ┌─────────────────┼─────────────────┐
+                  ▼                 ▼                 ▼
+  CAPA 4 (Datos) ┌───────────┐   ┌───────────┐   ┌───────────┐
+                 │serverdatos│   │serverdatos2│  │serverdatos3│
+                 │192.168.50.41  │192.168.50.42  │192.168.50.43
+                 └───────────┴───┴───────────┴───┴───────────┘
+                         (Clúster MariaDB Galera)
 
 ### Direccionamiento IP y recursos asignados  
 
